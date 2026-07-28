@@ -480,8 +480,9 @@ function HomePage({
       <SideDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} onCategory={onCategory} />
 
       <header style={{ background: "linear-gradient(135deg,#6d28d9 0%,#7c3aed 60%,#8b5cf6 100%)" }}>
-        <nav className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <nav className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-4 relative flex items-center">
+          {/* Logo — izquierda */}
+          <div className="flex items-center gap-3 flex-shrink-0">
             <button
               onClick={() => setDrawerOpen(true)}
               className="text-white/80 hover:text-white p-1 transition-colors"
@@ -494,12 +495,13 @@ function HomePage({
               <span className="text-white font-bold text-base sm:text-lg tracking-tight">Compra Inteligente</span>
             </div>
           </div>
-          <div className="hidden md:flex items-center gap-6 text-white/80 text-sm">
+
+          {/* Links — centrados de forma absoluta para no depender del ancho del logo */}
+          <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-6 text-white/80 text-sm m-[0px]">
             <a href="#" className="hover:text-white transition-colors">Inicio</a>
             <button onClick={() => setDrawerOpen(true)} className="hover:text-white transition-colors">Categorías</button>
             <a href="#" className="hover:text-white transition-colors">Ofertas</a>
           </div>
-          <div className="w-10" />{/* balance spacer */}
         </nav>
 
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20 text-center">
