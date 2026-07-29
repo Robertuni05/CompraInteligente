@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Search, ShoppingCart, Send, Menu, X, TrendingDown, ChevronRight, Heart, Tag, TrendingUp, Users, LogIn } from "lucide-react";
+import { compareProduct, searchProducts, type ProductComparison, type ProductSearchResult } from "./api";
 
 // ── Data ────────────────────────────────────────────────────────────────────
 
@@ -104,33 +105,8 @@ const TECH_SUBCATEGORIES = [
   { name: "Audífonos", img: "https://images.unsplash.com/photo-1545127398-14699f92334b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Headphones" },
 ];
 
-const CELULAR_RESULTS = [
-  {
-    id: 1,
-    name: "iPhone 17 Pro 256 GB",
-    img: "https://images.unsplash.com/photo-1759588071781-2c3ba9128497?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400",
-    price: 5000,
-    store: "plazaVea",
-  },
-  {
-    id: 2,
-    name: 'Samsung Galaxy A07 6.7" 64GB 4GB RAM Black',
-    img: "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400",
-    price: 399,
-    store: "plazaVea",
-  },
-];
-
-const PRODUCT = {
-  brand: "APPLE",
-  name: "iPhone 17 Pro 256 GB",
-  img: "https://images.unsplash.com/photo-1759588071781-2c3ba9128497?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=600",
-  stores: [
-    { name: "plazaVea", price: 5000, badge: "Precio bajo", featured: true },
-    { name: "Metro", price: 5300, badge: null, featured: false },
-    { name: "Wong", price: 5450, badge: null, featured: false },
-  ],
-};
+const DEFAULT_PRODUCT_IMAGE =
+  "https://images.unsplash.com/photo-1759588071781-2c3ba9128497?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=600";
 
 // ── Search bar (shared between views) ───────────────────────────────────────
 
@@ -238,14 +214,27 @@ function CompactHeader({ query, setQuery, onSearch, onHome }: {
 
 // ── Category page (Tecnología) ────────────────────────────────────────────────
 
-function CategoryPage({ query, setQuery, onSearch, onHome, onProduct }: {
+function CategoryPage({
+  query,
+  setQuery,
+  onSearch,
+  onHome,
+  onProduct,
+  searchResults,
+  isSearching,
+  searchError,
+}: {
   query: string; setQuery: (v: string) => void; onSearch: (q: string) => void;
-  onHome: () => void; onProduct: () => void;
+  onHome: () => void; onProduct: (canonicalId: number) => void;
+  searchResults: ProductSearchResult[];
+  isSearching: boolean;
+  searchError: string | null;
 }) {
   const [activeSub, setActiveSub] = useState<string | null>(null);
 
   function handleSubClick(name: string) {
     setActiveSub(name);
+    onSearch(name);
   }
 
   return (
@@ -290,35 +279,51 @@ function CategoryPage({ query, setQuery, onSearch, onHome, onProduct }: {
 
         {/* Results section — always present, shows content when a sub is selected */}
         <div className="bg-gray-100 border-t border-border min-h-[200px]">
-          {activeSub === "Celular" && (
+          {(activeSub || query || isSearching || searchError) && (
             <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
               <h2 className="text-sm sm:text-base font-semibold text-foreground mb-4 sm:mb-6">
                 Resultados de búsqueda
               </h2>
+              {isSearching && (
+                <div className="bg-white rounded-2xl border border-border p-6 text-sm text-muted-foreground">
+                  Buscando productos...
+                </div>
+              )}
+              {searchError && (
+                <div className="bg-white rounded-2xl border border-red-200 p-6 text-sm text-red-600">
+                  {searchError}
+                </div>
+              )}
+              {!isSearching && !searchError && searchResults.length === 0 && (
+                <div className="bg-white rounded-2xl border border-border p-6 text-sm text-muted-foreground">
+                  Busca un producto para ver resultados del catalogo.
+                </div>
+              )}
+              {!isSearching && !searchError && searchResults.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {CELULAR_RESULTS.map((product) => (
+                {searchResults.map((product) => (
                   <div
                     key={product.id}
-                    onClick={onProduct}
+                    onClick={() => onProduct(product.id)}
                     className="bg-white rounded-2xl border border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer p-5 flex flex-col items-center gap-3"
                   >
                     <p className="text-sm sm:text-base font-semibold text-foreground text-center leading-snug line-clamp-2">
                       {product.name}
                     </p>
                     <div className="w-full aspect-square max-w-[140px] rounded-xl overflow-hidden bg-gray-50">
-                      <img src={product.img} alt={product.name} className="w-full h-full object-cover" />
+                      <img src={DEFAULT_PRODUCT_IMAGE} alt={product.name} className="w-full h-full object-cover" />
                     </div>
                     <p className="text-xl sm:text-2xl font-bold text-foreground">
-                      S/ {product.price.toLocaleString()}
+                      {(product.score * 100).toFixed(0)}%
                     </p>
                     <div className="flex items-center gap-1.5 text-xs text-gray-500">
                       <TrendingDown className="w-3.5 h-3.5 text-gray-400" />
-                      <span>Precio bajo en</span>
-                      <span className="font-bold" style={{ color: "#6d28d9" }}>{product.store}</span>
+                      <span>Coincidencia con producto canonico</span>
                     </div>
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
         </div>
@@ -592,12 +597,21 @@ function HomePage({
 // ── Product page ─────────────────────────────────────────────────────────────
 
 function ProductPage({
-  query, setQuery, onSearch, onHome, onCategory,
+  query, setQuery, onSearch, onHome, onCategory, product, isLoadingProduct, productError,
 }: {
   query: string; setQuery: (v: string) => void; onSearch: (q: string) => void;
   onHome: () => void; onCategory: () => void;
+  product: ProductComparison | null;
+  isLoadingProduct: boolean;
+  productError: string | null;
 }) {
-  const bestPrice = Math.min(...PRODUCT.stores.map((s) => s.price));
+  const listings = product?.listings ?? [];
+  const prices = listings
+    .map((listing) => listing.online_price)
+    .filter((price): price is number => price !== null);
+  const bestPrice = prices.length > 0 ? Math.min(...prices) : null;
+  const productName = product?.name ?? "Producto";
+  const brand = productName.split(" ")[0] ?? "";
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -615,36 +629,58 @@ function ProductPage({
           <span className="font-semibold text-foreground">Celular</span>
         </nav>
 
-        {/* Product layout */}
+        {isLoadingProduct && (
+          <div className="bg-white rounded-2xl border border-border p-6 text-sm text-muted-foreground">
+            Cargando comparacion de precios...
+          </div>
+        )}
+
+        {productError && (
+          <div className="bg-white rounded-2xl border border-red-200 p-6 text-sm text-red-600">
+            {productError}
+          </div>
+        )}
+
+        {!isLoadingProduct && !productError && product && (
+        /* Product layout */
         <div className="flex flex-col md:flex-row gap-6 lg:gap-10">
           {/* Left: image + price card */}
           <div className="w-full md:w-64 lg:w-72 flex-shrink-0">
             <div className="border border-border rounded-2xl overflow-hidden bg-white shadow-sm p-4 flex flex-col items-center gap-4">
               <img
-                src={PRODUCT.img}
-                alt={PRODUCT.name}
+                src={DEFAULT_PRODUCT_IMAGE}
+                alt={productName}
                 className="w-full max-w-[200px] aspect-square object-cover rounded-xl"
               />
               <div className="text-center">
                 <p className="text-sm text-muted-foreground">Precio</p>
-                <p className="text-2xl font-bold text-violet-600">S/ {bestPrice.toLocaleString()}</p>
+                <p className="text-2xl font-bold text-violet-600">
+                  {bestPrice !== null ? `S/ ${bestPrice.toLocaleString()}` : "Sin precio"}
+                </p>
               </div>
             </div>
           </div>
 
           {/* Right: product info + store rows */}
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">{PRODUCT.brand}</p>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground mb-6">{PRODUCT.name}</h1>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">{brand}</p>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground mb-6">{productName}</h1>
 
             <h2 className="text-base font-semibold text-foreground mb-3">Tiendas</h2>
 
             <div className="flex flex-col gap-3">
-              {PRODUCT.stores.map((store) => (
+              {listings.length === 0 && (
+                <div className="rounded-xl px-4 sm:px-5 py-3.5 border border-border bg-white text-sm text-muted-foreground">
+                  Este producto canonico no tiene precios auto clasificados disponibles.
+                </div>
+              )}
+              {listings.map((store) => {
+                const featured = bestPrice !== null && store.online_price === bestPrice;
+                return (
                 <div
                   key={store.name}
                   className={`flex items-center gap-3 sm:gap-4 rounded-xl px-4 sm:px-5 py-3.5 transition-shadow ${
-                    store.featured
+                    featured
                       ? "border-2 border-violet-200 bg-white shadow-md"
                       : "border border-border bg-white"
                   }`}
@@ -663,32 +699,34 @@ function ProductPage({
                   {/* Price */}
                   <div className="flex-1 flex items-center gap-1.5 min-w-0">
                     <span className="text-xs sm:text-sm text-muted-foreground">Precio</span>
-                    <span className={`font-semibold text-sm sm:text-base ${store.featured ? "text-violet-600" : "text-foreground"}`}>
-                      S/ {store.price.toLocaleString()}
+                    <span className={`font-semibold text-sm sm:text-base ${featured ? "text-violet-600" : "text-foreground"}`}>
+                      {store.online_price !== null ? `S/ ${store.online_price.toLocaleString()}` : "Sin precio"}
                     </span>
-                    {store.badge && (
+                    {featured && (
                       <span className="hidden sm:flex items-center gap-1 text-xs text-emerald-600 font-medium ml-1">
                         <TrendingDown className="w-3.5 h-3.5" />
-                        {store.badge}
+                        Precio bajo
                       </span>
                     )}
                   </div>
 
                   {/* CTA */}
                   <button
+                    onClick={() => window.open(store.url, "_blank", "noopener,noreferrer")}
                     className={`flex-shrink-0 text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg transition-colors ${
-                      store.featured
+                      featured
                         ? "bg-violet-600 hover:bg-violet-700 text-white"
                         : "bg-violet-100 hover:bg-violet-200 text-violet-700"
                     }`}
                   >
-                    {store.featured ? "Comprar" : "Visitar"}
+                    {featured ? "Comprar" : "Visitar"}
                   </button>
                 </div>
-              ))}
+              )})}
             </div>
           </div>
         </div>
+        )}
       </main>
 
       <footer className="border-t border-border py-5 text-center text-xs sm:text-sm text-muted-foreground">
@@ -706,18 +744,65 @@ export default function App() {
   const [view, setView]   = useState<View>("home");
   const [query, setQuery] = useState("");
   const [email, setEmail] = useState("");
+  const [searchResults, setSearchResults] = useState<ProductSearchResult[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<ProductComparison | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isLoadingProduct, setIsLoadingProduct] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [productError, setProductError] = useState<string | null>(null);
 
-  const goHome     = () => { setView("home");     setQuery(""); };
+  const goHome     = () => {
+    setView("home");
+    setQuery("");
+    setSearchResults([]);
+    setSelectedProduct(null);
+    setSearchError(null);
+    setProductError(null);
+  };
   const goCategory = () =>   setView("category");
-  const goProduct  = () =>   setView("product");
 
-  function handleSearch(q: string) { setQuery(q); setView("product"); }
+  async function goProduct(canonicalId: number) {
+    setView("product");
+    setIsLoadingProduct(true);
+    setProductError(null);
+
+    try {
+      const comparison = await compareProduct(canonicalId);
+      setSelectedProduct(comparison);
+    } catch (error) {
+      setSelectedProduct(null);
+      setProductError("No se pudo cargar la comparacion de precios.");
+    } finally {
+      setIsLoadingProduct(false);
+    }
+  }
+
+  async function handleSearch(q: string) {
+    setQuery(q);
+    setView("category");
+    setIsSearching(true);
+    setSearchError(null);
+    setProductError(null);
+
+    try {
+      const results = await searchProducts(q);
+      setSearchResults(results);
+    } catch (error) {
+      setSearchResults([]);
+      setSearchError("No se pudo conectar con el API de productos.");
+    } finally {
+      setIsSearching(false);
+    }
+  }
   function handleCategory(name: string) { if (name === "Tecnología") goCategory(); }
 
   if (view === "category") return (
     <CategoryPage
       query={query} setQuery={setQuery} onSearch={handleSearch}
       onHome={goHome} onProduct={goProduct}
+      searchResults={searchResults}
+      isSearching={isSearching}
+      searchError={searchError}
     />
   );
 
@@ -725,6 +810,9 @@ export default function App() {
     <ProductPage
       query={query} setQuery={setQuery} onSearch={handleSearch}
       onHome={goHome} onCategory={goCategory}
+      product={selectedProduct}
+      isLoadingProduct={isLoadingProduct}
+      productError={productError}
     />
   );
 
