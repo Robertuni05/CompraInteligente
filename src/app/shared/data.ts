@@ -1,10 +1,18 @@
 export const categories = [
-  {
-    name: "Tecnología",
-    img: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400",
-    alt: "Smartphone on desk",
-  },
+  { name: "Tecnología",       img: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Smartphone on desk" },
+  { name: "Electrodomésticos", img: "https://images.unsplash.com/photo-1642497589594-c3e5fc670f39?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Refrigeradora, cocina y microondas" },
+  { name: "Mascotas",         img: "https://images.unsplash.com/photo-1591160690555-5debfba289f0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Golden retriever puppy" },
+  { name: "Moda",             img: "https://images.unsplash.com/photo-1445205170230-053b83016050?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Fashion clothing" },
+  { name: "Hogar",            img: "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Living room sofa" },
 ];
+  {/*{ name: "Deportes",         img: "https://images.unsplash.com/photo-1597076492841-13d76db930c0?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Pelota de fútbol en pasto" },
+  { name: "Alimentos",        img: "https://images.unsplash.com/photo-1506617564039-2f3b650b7010?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Food and groceries" },
+  { name: "Belleza",          img: "https://images.unsplash.com/photo-1512496015851-a90fb38ba796?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Beauty products" },
+  { name: "Juguetes",         img: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Colorful toys" },
+  { name: "Autos",            img: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Cars" },
+  { name: "Libros",           img: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Books" },
+  { name: "Salud",            img: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400", alt: "Health products" },
+];*/}
 
 export const stores = ["Wong", "plazaVea", "Metro"];
 
