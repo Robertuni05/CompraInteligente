@@ -44,7 +44,8 @@ export function SearchBar({ compact = false }: { compact?: boolean }) {
         )}
         <button
           onClick={() => query && submit(query)}
-          className="bg-violet-600 hover:bg-violet-700 text-white m-1.5 rounded-full p-2.5 sm:p-3 transition-colors flex-shrink-0"
+          className="text-violet-600 m-1.5 rounded-full p-2.5 sm:p-3 hover:opacity-80 transition-all flex-shrink-0 cursor-pointer"
+          style={{ backgroundColor: "rgba(217,217,217,0.4)" }}
           aria-label="Buscar"
         >
           <Search className="w-4 h-4" />
